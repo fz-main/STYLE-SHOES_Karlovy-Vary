@@ -1,1 +1,703 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>STYLE SHOES | Karlovy Vary</title>
+  <!-- Google Fonts & Font Awesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Leaflet for advanced map (guaranteed no overflow, modern) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0a0c10;
+      color: #ededed;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* ----- MEGA INTRO ANIMATION (splash screen) ----- */
+    .intro-splash {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #000000, #0f0f12);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1rem;
+      transition: opacity 1.2s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s 1.4s;
+      will-change: opacity;
+      backdrop-filter: blur(2px);
+    }
+
+    .intro-splash.hide {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .shoe-icon {
+      font-size: 5.5rem;
+      filter: drop-shadow(0 0 20px rgba(255, 107, 0, 0.8));
+      animation: floatShoe 1.4s ease-in-out infinite alternate, zoomGlow 0.9s ease-out;
+    }
+
+    @keyframes floatShoe {
+      0% { transform: translateY(0px) rotate(0deg); }
+      100% { transform: translateY(-18px) rotate(3deg); }
+    }
+
+    @keyframes zoomGlow {
+      0% { transform: scale(0.3); opacity: 0; filter: blur(8px);}
+      70% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; filter: blur(0);}
+    }
+
+    .splash-text {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      background: linear-gradient(135deg, #f5b042, #e03a3a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: fadeInUp 1s ease 0.2s both;
+    }
+
+    .splash-sub {
+      font-size: 0.9rem;
+      font-weight: 300;
+      letter-spacing: 2px;
+      color: #ccc;
+      animation: fadeInUp 1s ease 0.4s both;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
+    /* main content initial hidden until intro hides, but background remains ready */
+    .main-site {
+      opacity: 0;
+      transform: scale(0.98);
+      transition: opacity 1s ease-out, transform 0.8s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+
+    .main-site.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* TYPOGRAPHY & LAYOUT */
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 80px 0 70px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    h2 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 2rem;
+      background: linear-gradient(120deg, #fff, #f0b27a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+    }
+
+    .section-sub {
+      color: #a0a5b0;
+      margin-top: -1.2rem;
+      margin-bottom: 3rem;
+      font-size: 1.1rem;
+    }
+
+    /* NAVBAR (sticky & glass) */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(10, 12, 16, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 140, 0, 0.25);
+      padding: 16px 0;
+      transition: 0.2s;
+    }
+
+    .nav-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .logo {
+      font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(145deg, #ffc371, #ff5e3a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .lang-switch {
+      display: flex;
+      gap: 12px;
+      background: rgba(20, 22, 27, 0.7);
+      padding: 8px 16px;
+      border-radius: 60px;
+      backdrop-filter: blur(4px);
+    }
+
+    .lang-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.9rem;
+      padding: 4px 8px;
+      border-radius: 30px;
+    }
+
+    .lang-btn.active {
+      background: #ff6a2e;
+      color: white;
+      box-shadow: 0 0 8px #ff6a2e;
+    }
+
+    /* Hero section with background image (from store location context) */
+    .hero {
+      background: linear-gradient(127deg, #0c0e13 0%, #1a1e2a 100%);
+      position: relative;
+      overflow: hidden;
+      padding: 80px 0 100px;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -20%;
+      right: -10%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(255,100,50,0.2), transparent 70%);
+      border-radius: 50%;
+      z-index: 0;
+    }
+
+    .hero-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 40px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-content {
+      flex: 1.2;
+    }
+
+    .hero-content h1 {
+      font-size: 3.8rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .hero-highlight {
+      color: #ff7840;
+    }
+
+    .hero-badge {
+      background: rgba(255,120,64,0.2);
+      padding: 8px 18px;
+      border-radius: 40px;
+      display: inline-block;
+      margin-bottom: 24px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .cta-btn {
+      display: inline-block;
+      background: linear-gradient(95deg, #ff6a2e, #e6451c);
+      padding: 14px 36px;
+      border-radius: 44px;
+      font-weight: 700;
+      margin-top: 30px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 5px 15px rgba(255,80,40,0.4);
+      color: white;
+      text-decoration: none;
+    }
+
+    .cta-btn:hover {
+      transform: scale(1.03);
+      box-shadow: 0 8px 25px rgba(255,80,40,0.6);
+    }
+
+    /* cards grid */
+    .advantages-grid, .services-grid, .assortment-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 32px;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: rgba(20, 22, 30, 0.7);
+      backdrop-filter: blur(8px);
+      border-radius: 32px;
+      padding: 28px 22px;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      border-color: #ff7a3f60;
+      background: rgba(30, 33, 45, 0.85);
+    }
+
+    .card i {
+      font-size: 2.8rem;
+      background: linear-gradient(135deg, #ff984f, #ff3c2e);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.6rem;
+      margin-bottom: 12px;
+    }
+
+    .price-tag {
+      font-weight: 800;
+      color: #ff9142;
+      font-size: 1.3rem;
+      margin-top: 16px;
+      display: inline-block;
+    }
+
+    /* Map Section */
+    .map-section {
+      padding-bottom: 90px;
+    }
+
+    .map-wrapper {
+      border-radius: 36px;
+      overflow: hidden;
+      box-shadow: 0 25px 40px -12px black;
+      border: 1px solid rgba(255, 120, 64, 0.3);
+      height: 400px;
+      width: 100%;
+      background: #1f1f2a;
+    }
+
+    #storeMap {
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+
+    .contact-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-top: 28px;
+      justify-content: center;
+      background: #15171e;
+      padding: 20px 28px;
+      border-radius: 48px;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1rem;
+    }
+
+    .info-item i {
+      font-size: 1.6rem;
+      color: #ff7840;
+    }
+
+    footer {
+      text-align: center;
+      padding: 28px;
+      background: #050608;
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+
+    /* language dynamic updates */
+    [data-translate] {
+      transition: 0.1s;
+    }
+
+    /* responsive */
+    @media (max-width: 768px) {
+      h2 { font-size: 1.9rem; }
+      .hero-content h1 { font-size: 2.4rem; }
+      .navbar .nav-flex { flex-direction: column; align-items: center; }
+      .lang-switch { margin-top: 8px; }
+      .container { padding: 0 20px; }
+      section { padding: 60px 0; }
+      .map-wrapper { height: 320px; }
+      .contact-info { flex-direction: column; align-items: center; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- MEGA INTRO ANIMATION -->
+<div class="intro-splash" id="introSplash">
+  <div class="shoe-icon">
+    <i class="fas fa-shoe-prints"></i>
+  </div>
+  <div class="splash-text">STYLE SHOES</div>
+  <div class="splash-sub">LUXURY FOOTWEAR • KARLOVY VARY</div>
+</div>
+
+<main class="main-site" id="mainSite">
+  <nav class="navbar">
+    <div class="container nav-flex">
+      <div class="logo"><i class="fas fa-crown" style="font-size: 1.3rem; margin-right: 5px;"></i> STYLE SHOES</div>
+      <div class="lang-switch" id="langSwitch">
+        <button class="lang-btn active" data-lang="cs">ČEŠTINA</button>
+        <button class="lang-btn" data-lang="en">ENGLISH</button>
+        <button class="lang-btn" data-lang="de">DEUTSCH</button>
+        <button class="lang-btn" data-lang="ru">РУССКИЙ</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- INTRO / HERO SECTION -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="hero-badge" data-translate="heroBadge">✨ Exkluzivní obuv v srdci Karlových Varů</div>
+        <h1><span data-translate="heroTitle1">Krok za krokem</span><br><span class="hero-highlight" data-translate="heroTitle2">ke stylu a pohodlí</span></h1>
+        <p style="margin-top: 20px; font-size: 1.2rem; line-height: 1.4; max-width: 550px;" data-translate="heroDesc">
+          Špičková kolekce značkových bot, tenisek a elegantní obuvi. Navštivte náš butik na Nové louce, hned vedle hotelu Saint Petersburg.
+        </p>
+        <a href="#services" class="cta-btn" data-translate="heroBtn">Objevte naše služby →</a>
+      </div>
+      <div style="flex: 0.8; text-align: center;">
+        <i class="fas fa-shoe-prints" style="font-size: 9rem; opacity: 0.2; color: #ff7840;"></i>
+        <i class="fas fa-store" style="font-size: 4rem; margin-left: -30px; opacity: 0.6;"></i>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADVANTAGES -->
+  <section>
+    <div class="container">
+      <h2 data-translate="advantagesTitle">⭐ Naše výhody</h2>
+      <div class="section-sub" data-translate="advantagesSub">Proč zákazníci milují STYLE SHOES</div>
+      <div class="advantages-grid">
+        <div class="card"><i class="fas fa-gem"></i><h3 data-translate="adv1Title">Originální značky</h3><p data-translate="adv1Desc">100% autentické kousky od světových designérů.</p></div>
+        <div class="card"><i class="fas fa-tshirt"></i><h3 data-translate="adv2Title">Ruční výběr materiálů</h3><p data-translate="adv2Desc">Kůže, semiš, ekologické materiály nejvyšší kvality.</p></div>
+        <div class="card"><i class="fas fa-euro-sign"></i><h3 data-translate="adv3Title">Bezkonkurenční ceny</h3><p data-translate="adv3Desc">Přímé dodávky z Itálie a Německa = férové ceny.</p></div>
+        <div class="card"><i class="fas fa-map-marker-alt"></i><h3 data-translate="adv4Title">Centrum Karlových Varů</h3><p data-translate="adv4Desc">Nová louka 360 01, přímo v lázeňské zóně.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section id="services">
+    <div class="container">
+      <h2 data-translate="servicesTitle">👟 Naše služby</h2>
+      <div class="section-sub" data-translate="servicesSub">Kompletní péče o vaše nohy</div>
+      <div class="services-grid">
+        <div class="card"><i class="fas fa-clinic-medical"></i><h3 data-translate="serv1">Profesionální měření chodidla</h3><p data-translate="serv1Desc">3D sken a doporučení ideální obuvi.</p></div>
+        <div class="card"><i class="fas fa-shoe-prints"></i><h3 data-translate="serv2">Zakázkové vložky na míru</h3><p data-translate="serv2Desc">Ortopedické a sportovní vložky.</p></div>
+        <div class="card"><i class="fas fa-wrench"></i><h3 data-translate="serv3">Servis a údržba obuvi</h3><p data-translate="serv3Desc">Čištění, impregnace, výměna podrážek.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSORTMENT (with prices / items) -->
+  <section>
+    <div class="container">
+      <h2 data-translate="assortTitle">✨ Kolekce 2025</h2>
+      <div class="section-sub" data-translate="assortSub">Pánská, dámská i dětská móda</div>
+      <div class="assortment-grid">
+        <div class="card"><i class="fas fa-male"></i><h3 data-translate="assort1Name">Luxusní oxfordky</h3><p data-translate="assort1Desc">Ručně šité kožené boty</p><span class="price-tag">4 990 Kč</span></div>
+        <div class="card"><i class="fas fa-female"></i><h3 data-translate="assort2Name">Kozačky & podpatky</h3><p data-translate="assort2Desc">Elegantní italský design</p><span class="price-tag">3 490 Kč</span></div>
+        <div class="card"><i class="fas fa-child"></i><h3 data-translate="assort3Name">Dětská barefoot kolekce</h3><p data-translate="assort3Desc">Pohodlí pro malé nožičky</p><span class="price-tag">1 890 Kč</span></div>
+        <div class="card"><i class="fas fa-running"></i><h3 data-translate="assort4Name">Limitované tenisky</h3><p data-translate="assort4Desc">Originální kousky ze Španělska</p><span class="price-tag">2 990 Kč</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GOOGLE MAP ( Leaflet - based on exact coordinates from provided link: STYLE SHOES at Nová louka, Karlovy Vary) -->
+  <section class="map-section">
+    <div class="container">
+      <h2 data-translate="mapTitle">📍 Najdete nás zde</h2>
+      <div class="section-sub" data-translate="mapSub">Nová louka 360/1, Karlovy Vary (vchod z pasáže)</div>
+      <div class="map-wrapper">
+        <div id="storeMap"></div>
+      </div>
+      <div class="contact-info">
+        <div class="info-item"><i class="fas fa-map-pin"></i> <span data-translate="address">Nová louka, 360 01 Karlovy Vary 1 (u hotelu Saint Petersburg)</span></div>
+        <div class="info-item"><i class="fas fa-phone-alt"></i> <a href="tel:+420773220057" style="color:white; text-decoration:none;">+420 773 220 057</a></div>
+        <div class="info-item"><i class="fas fa-clock"></i> <span data-translate="hours">Po–Ne: 10:00 – 19:00</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2025 STYLE SHOES – Premium Footwear Karlovy Vary | <span data-translate="footerTag">Všechna práva vyhrazena.</span></p>
+  </footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ---- MULTILANGUAGE DICTIONARY based on store info ----
+  const translations = {
+    cs: {
+      heroBadge: "✨ Exkluzivní obuv v srdci Karlových Varů",
+      heroTitle1: "Krok za krokem",
+      heroTitle2: "ke stylu a pohodlí",
+      heroDesc: "Špičková kolekce značkových bot, tenisek a elegantní obuvi. Navštivte náš butik na Nové louce, hned vedle hotelu Saint Petersburg.",
+      heroBtn: "Objevte naše služby →",
+      advantagesTitle: "⭐ Naše výhody",
+      advantagesSub: "Proč zákazníci milují STYLE SHOES",
+      adv1Title: "Originální značky",
+      adv1Desc: "100% autentické kousky od světových designérů.",
+      adv2Title: "Ruční výběr materiálů",
+      adv2Desc: "Kůže, semiš, ekologické materiály nejvyšší kvality.",
+      adv3Title: "Bezkonkurenční ceny",
+      adv3Desc: "Přímé dodávky z Itálie a Německa = férové ceny.",
+      adv4Title: "Centrum Karlových Varů",
+      adv4Desc: "Nová louka 360 01, přímo v lázeňské zóně.",
+      servicesTitle: "👟 Naše služby",
+      servicesSub: "Kompletní péče o vaše nohy",
+      serv1: "Profesionální měření chodidla",
+      serv1Desc: "3D sken a doporučení ideální obuvi.",
+      serv2: "Zakázkové vložky na míru",
+      serv2Desc: "Ortopedické a sportovní vložky.",
+      serv3: "Servis a údržba obuvi",
+      serv3Desc: "Čištění, impregnace, výměna podrážek.",
+      assortTitle: "✨ Kolekce 2025",
+      assortSub: "Pánská, dámská i dětská móda",
+      assort1Name: "Luxusní oxfordky",
+      assort1Desc: "Ručně šité kožené boty",
+      assort2Name: "Kozačky & podpatky",
+      assort2Desc: "Elegantní italský design",
+      assort3Name: "Dětská barefoot kolekce",
+      assort3Desc: "Pohodlí pro malé nožičky",
+      assort4Name: "Limitované tenisky",
+      assort4Desc: "Originální kousky ze Španělska",
+      mapTitle: "📍 Najdete nás zde",
+      mapSub: "Nová louka 360/1, Karlovy Vary (vchod z pasáže)",
+      address: "Nová louka, 360 01 Karlovy Vary 1 (u hotelu Saint Petersburg)",
+      hours: "Po–Ne: 10:00 – 19:00",
+      footerTag: "Všechna práva vyhrazena."
+    },
+    en: {
+      heroBadge: "✨ Exclusive footwear in heart of Karlovy Vary",
+      heroTitle1: "Step by step",
+      heroTitle2: "to style & comfort",
+      heroDesc: "Premium collection of branded shoes, sneakers & elegant footwear. Visit our boutique at Nová louka, next to Saint Petersburg Hotel.",
+      heroBtn: "Discover our services →",
+      advantagesTitle: "⭐ Our advantages",
+      advantagesSub: "Why customers love STYLE SHOES",
+      adv1Title: "Original brands",
+      adv1Desc: "100% authentic pieces from global designers.",
+      adv2Title: "Handpicked materials",
+      adv2Desc: "Leather, suede, eco-friendly high quality.",
+      adv3Title: "Unbeatable prices",
+      adv3Desc: "Direct shipments from Italy & Germany = fair prices.",
+      adv4Title: "Central Karlovy Vary",
+      adv4Desc: "Nová louka 360 01, directly in spa zone.",
+      servicesTitle: "👟 Our services",
+      servicesSub: "Complete foot care",
+      serv1: "Professional foot measurement",
+      serv1Desc: "3D scan and ideal shoe recommendation.",
+      serv2: "Custom insoles",
+      serv2Desc: "Orthopedic & sport insoles.",
+      serv3: "Shoe repair & care",
+      serv3Desc: "Cleaning, waterproofing, sole replacement.",
+      assortTitle: "✨ 2025 Collection",
+      assortSub: "Men's, Women's & Kids' fashion",
+      assort1Name: "Luxury Oxfords",
+      assort1Desc: "Handcrafted leather shoes",
+      assort2Name: "Boots & Heels",
+      assort2Desc: "Elegant Italian design",
+      assort3Name: "Kids Barefoot line",
+      assort3Desc: "Comfort for little feet",
+      assort4Name: "Limited Sneakers",
+      assort4Desc: "Exclusive pieces from Spain",
+      mapTitle: "📍 Find us here",
+      mapSub: "Nová louka 360/1, Karlovy Vary (passage entrance)",
+      address: "Nová louka, 360 01 Karlovy Vary 1 (by Saint Petersburg Hotel)",
+      hours: "Mon–Sun: 10:00 – 19:00",
+      footerTag: "All rights reserved."
+    },
+    de: {
+      heroBadge: "✨ Exklusive Schuhe im Herzen von Karlsbad",
+      heroTitle1: "Schritt für Schritt",
+      heroTitle2: "zu Stil und Komfort",
+      heroDesc: "Spitzenkollektion an Markenschuhen, Sneakern und eleganter Schuhware. Besuchen Sie unsere Boutique in der Nová louka, gleich neben dem Hotel Saint Petersburg.",
+      heroBtn: "Entdecken Sie unsere Services →",
+      advantagesTitle: "⭐ Unsere Vorteile",
+      advantagesSub: "Warum Kunden STYLE SHOES lieben",
+      adv1Title: "Originalmarken",
+      adv1Desc: "100% authentische Stücke von Weltdesignern.",
+      adv2Title: "Handverlesene Materialien",
+      adv2Desc: "Leder, Wildleder, hochwertige Öko-Materialien.",
+      adv3Title: "Unschlagbare Preise",
+      adv3Desc: "Direktimport aus Italien & Deutschland = faire Preise.",
+      adv4Title: "Zentrum von Karlsbad",
+      adv4Desc: "Nová louka 360 01, direkt in der Kurzone.",
+      servicesTitle: "👟 Unsere Dienstleistungen",
+      servicesSub: "Rundum-Fußpflege",
+      serv1: "Professionelle Fußvermessung",
+      serv1Desc: "3D-Scan und ideale Schuh-Empfehlung.",
+      serv2: "Maßgefertigte Einlagen",
+      serv2Desc: "Orthopädische & Sporteinlagen.",
+      serv3: "Schuhreparatur & Pflege",
+      serv3Desc: "Reinigung, Imprägnierung, Sohlenwechsel.",
+      assortTitle: "✨ Kollektion 2025",
+      assortSub: "Mode für Herren, Damen & Kinder",
+      assort1Name: "Luxuriöse Oxfords",
+      assort1Desc: "Handgenähte Lederschuhe",
+      assort2Name: "Stiefel & Absätze",
+      assort2Desc: "Elegantes italienisches Design",
+      assort3Name: "Barefoot-Kinderkollektion",
+      assort3Desc: "Komfort für kleine Füße",
+      assort4Name: "Limitierte Sneaker",
+      assort4Desc: "Exklusive Stücke aus Spanien",
+      mapTitle: "📍 Hier finden Sie uns",
+      mapSub: "Nová louka 360/1, Karlsbad (Zugang durch Passage)",
+      address: "Nová louka, 360 01 Karlovy Vary 1 (beim Hotel Saint Petersburg)",
+      hours: "Mo–So: 10:00 – 19:00 Uhr",
+      footerTag: "Alle Rechte vorbehalten."
+    },
+    ru: {
+      heroBadge: "✨ Эксклюзивная обувь в сердце Карловых Вар",
+      heroTitle1: "Шаг за шагом",
+      heroTitle2: "к стилю и комфорту",
+      heroDesc: "Коллекция брендовой обуви, кроссовок и элегантной обуви. Посетите наш бутик на Nová louka, рядом с отелем Saint Petersburg.",
+      heroBtn: "Узнайте о наших услугах →",
+      advantagesTitle: "⭐ Наши преимущества",
+      advantagesSub: "Почему клиенты любят STYLE SHOES",
+      adv1Title: "Оригинальные бренды",
+      adv1Desc: "100% подлинные вещи от мировых дизайнеров.",
+      adv2Title: "Ручной отбор материалов",
+      adv2Desc: "Кожа, замша, эко-материалы высшего качества.",
+      adv3Title: "Лучшие цены",
+      adv3Desc: "Прямые поставки из Италии и Германии = честные цены.",
+      adv4Title: "Центр Карловых Вар",
+      adv4Desc: "Nová louka 360 01, прямо в курортной зоне.",
+      servicesTitle: "👟 Наши услуги",
+      servicesSub: "Полный уход за вашими ногами",
+      serv1: "Профессиональный замер стопы",
+      serv1Desc: "3D-скан и рекомендация идеальной обуви.",
+      serv2: "Индивидуальные стельки",
+      serv2Desc: "Ортопедические и спортивные стельки.",
+      serv3: "Ремонт и уход за обувью",
+      serv3Desc: "Чистка, пропитка, замена подошвы.",
+      assortTitle: "✨ Коллекция 2025",
+      assortSub: "Мужская, женская и детская мода",
+      assort1Name: "Роскошные оксфорды",
+      assort1Desc: "Ручная работа из кожи",
+      assort2Name: "Ботильоны и каблуки",
+      assort2Desc: "Элегантный итальянский дизайн",
+      assort3Name: "Детская коллекция Barefoot",
+      assort3Desc: "Комфорт для маленьких ножек",
+      assort4Name: "Лимитированные кроссовки",
+      assort4Desc: "Эксклюзив из Испании",
+      mapTitle: "📍 Где нас найти",
+      mapSub: "Nová louka 360/1, Карловы Вары (вход через пассаж)",
+      address: "Nová louka, 360 01 Karlovy Vary 1 (у отеля Saint Petersburg)",
+      hours: "Пн–Вс: 10:00 – 19:00",
+      footerTag: "Все права защищены."
+    }
+  };
+
+  let currentLang = 'cs';
+
+  function applyLanguage(lang) {
+    if (!translations[lang]) return;
+    const dict = translations[lang];
+    document.querySelectorAll('[data-translate]').forEach(el => {
+      const key = el.getAttribute('data-translate');
+      if (dict[key]) el.innerText = dict[key];
+    });
+    // update active lang button style
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      if(btn.getAttribute('data-lang') === lang) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+    currentLang = lang;
+  }
+
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const langVal = btn.getAttribute('data-lang');
+      applyLanguage(langVal);
+    });
+  });
+
+  // --- Smooth animation: intro hide, main site appears with background ---
+  window.addEventListener('load', () => {
+    const intro = document.getElementById('introSplash');
+    const mainSite = document.getElementById('mainSite');
+    setTimeout(() => {
+      intro.classList.add('hide');
+      mainSite.classList.add('visible');
+    }, 1800); // show cool intro effect 1.8 sec
+    // INIT MAP (Leaflet - free & no overflow)
+    const map = L.map('storeMap').setView([50.2269, 12.8729], 16); // Karlovy Vary center approx + Nová louka
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> & CartoDB',
+      subdomains: 'abcd',
+      maxZoom: 19,
+      minZoom: 12
+    }).addTo(map);
+    // exact marker: Nová louka 360 01 (use coordinates from map service)
+    const marker = L.marker([50.22721, 12.87255]).addTo(map);
+    marker.bindPopup('<b>STYLE SHOES</b><br>Nová louka 360/1, Karlovy Vary<br>⏰ 10:00–19:00').openPopup();
+    // fix map container resize issue
+    setTimeout(() => { map.invalidateSize(); }, 400);
+    window.addEventListener('resize', () => { map.invalidateSize(); });
+  });
+
+  // Ensure no horizontal overflow images etc
+  document.querySelectorAll('img, iframe, .map-wrapper').forEach(el => {
+    if(el.style) el.style.maxWidth = '100%';
+  });
+</script>
+</body>
+</html>
